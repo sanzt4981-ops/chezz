@@ -1,0 +1,160 @@
+{
+  "entities": {
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Private user account data containing PII isolated from public collections.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Public chess player profile for ELO leaderboard, friend search, and achievements.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "usernameLower": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "avatarUrl": { "type": "string", "maxLength": 500 },
+        "elo": { "type": "integer" },
+        "peakElo": { "type": "integer" },
+        "puzzleRating": { "type": "integer" },
+        "puzzleStreak": { "type": "integer" },
+        "puzzlesSolved": { "type": "integer" },
+        "wins": { "type": "integer" },
+        "losses": { "type": "integer" },
+        "draws": { "type": "integer" },
+        "gamesPlayed": { "type": "integer" },
+        "winStreak": { "type": "integer" },
+        "achievements": { "type": "array" },
+        "bio": { "type": "string", "maxLength": 200 },
+        "isPublic": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid", "displayName", "usernameLower", "avatarUrl", "elo", "peakElo",
+        "puzzleRating", "puzzleStreak", "puzzlesSolved", "wins", "losses",
+        "draws", "gamesPlayed", "winStreak", "achievements", "bio", "isPublic",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "ChessMatch": {
+      "title": "ChessMatch",
+      "description": "Completed chess match record with PGN, SAN moves, evaluation curve, and ELO changes.",
+      "type": "object",
+      "properties": {
+        "matchId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mode": { "type": "string", "enum": ["online", "bot", "friend"] },
+        "timeControl": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "whiteId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "whiteName": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "whiteElo": { "type": "integer" },
+        "blackId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "blackName": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "blackElo": { "type": "integer" },
+        "winner": { "type": "string", "enum": ["white", "black", "draw"] },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "pgn": { "type": "string", "maxLength": 16000 },
+        "movesSan": { "type": "array" },
+        "evals": { "type": "array" },
+        "accuracyWhite": { "type": "number" },
+        "accuracyBlack": { "type": "number" },
+        "eloDeltaWhite": { "type": "integer" },
+        "eloDeltaBlack": { "type": "integer" },
+        "participantIds": { "type": "array" },
+        "isPublic": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "matchId", "ownerId", "mode", "timeControl", "whiteId", "whiteName", "whiteElo",
+        "blackId", "blackName", "blackElo", "winner", "reason", "pgn", "movesSan",
+        "evals", "accuracyWhite", "accuracyBlack", "eloDeltaWhite", "eloDeltaBlack",
+        "participantIds", "isPublic", "createdAt"
+      ]
+    },
+    "Friendship": {
+      "title": "Friendship",
+      "description": "Friend request or accepted friendship between two registered chess players.",
+      "type": "object",
+      "properties": {
+        "friendshipId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "requesterId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recipientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "requesterName": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "recipientName": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "requesterElo": { "type": "integer" },
+        "recipientElo": { "type": "integer" },
+        "participantIds": { "type": "array" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "declined"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "friendshipId", "requesterId", "recipientId", "requesterName", "recipientName",
+        "requesterElo", "recipientElo", "participantIds", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "DirectMessage": {
+      "title": "DirectMessage",
+      "description": "Direct message sent between two players.",
+      "type": "object",
+      "properties": {
+        "messageId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "recipientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "participantIds": { "type": "array" },
+        "text": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "messageId", "senderId", "senderName", "recipientId", "participantIds", "text", "createdAt"
+      ]
+    },
+    "PuzzleProgress": {
+      "title": "PuzzleProgress",
+      "description": "Tracks solved tactical puzzle IDs and daily puzzle dates for a player.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "solvedPuzzleIds": { "type": "array" },
+        "dailySolvedDates": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "solvedPuzzleIds", "dailySolvedDates", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPrivate" },
+      "description": "Private PII document strictly accessible by the owning user."
+    },
+    "/players/{playerId}": {
+      "schema": { "$ref": "#/entities/PlayerProfile" },
+      "description": "Public player profile for leaderboard, friend search, and achievement display."
+    },
+    "/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/ChessMatch" },
+      "description": "Completed chess matches with move history and evaluation data."
+    },
+    "/friendships/{friendshipId}": {
+      "schema": { "$ref": "#/entities/Friendship" },
+      "description": "Friend requests and active friendships."
+    },
+    "/directMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/DirectMessage" },
+      "description": "Persistent friend direct messages."
+    },
+    "/puzzleProgress/{userId}": {
+      "schema": { "$ref": "#/entities/PuzzleProgress" },
+      "description": "Per-player solved puzzle history and daily puzzle completion."
+    }
+  }
+}

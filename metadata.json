@@ -1,0 +1,6 @@
+{
+  "name": "CaturNusantara",
+  "description": "Platform catur daring dengan sistem peringkat ELO, bot adaptif, analisis langkah pasca-pertandingan, teka-teki harian, papan peringkat global, cari teman, dan pesan dalam game.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

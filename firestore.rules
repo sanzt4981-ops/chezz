@@ -1,0 +1,302 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared security primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Entity validation blueprints
+    function isValidUserPrivate(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlayerProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'usernameLower', 'avatarUrl', 'elo', 'peakElo',
+          'puzzleRating', 'puzzleStreak', 'puzzlesSolved', 'wins', 'losses',
+          'draws', 'gamesPlayed', 'winStreak', 'achievements', 'bio', 'isPublic',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'usernameLower', 'avatarUrl', 'elo', 'peakElo',
+          'puzzleRating', 'puzzleStreak', 'puzzlesSolved', 'wins', 'losses',
+          'draws', 'gamesPlayed', 'winStreak', 'achievements', 'bio', 'isPublic',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 40
+        && data.usernameLower is string && data.usernameLower.size() >= 2 && data.usernameLower.size() <= 40
+        && data.avatarUrl is string && data.avatarUrl.size() <= 500
+        && data.elo is int && data.elo >= 100 && data.elo <= 4000
+        && data.peakElo is int && data.peakElo >= 100 && data.peakElo <= 4000
+        && data.puzzleRating is int && data.puzzleRating >= 100 && data.puzzleRating <= 4000
+        && data.puzzleStreak is int && data.puzzleStreak >= 0 && data.puzzleStreak <= 1000
+        && data.puzzlesSolved is int && data.puzzlesSolved >= 0 && data.puzzlesSolved <= 100000
+        && data.wins is int && data.wins >= 0 && data.wins <= 100000
+        && data.losses is int && data.losses >= 0 && data.losses <= 100000
+        && data.draws is int && data.draws >= 0 && data.draws <= 100000
+        && data.gamesPlayed is int && data.gamesPlayed >= 0 && data.gamesPlayed <= 300000
+        && data.winStreak is int && data.winStreak >= 0 && data.winStreak <= 1000
+        && data.achievements is list && data.achievements.size() <= 30
+        && (data.achievements.size() == 0 || data.achievements[0] is string)
+        && data.bio is string && data.bio.size() <= 200
+        && data.isPublic is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMatch(data) {
+      return data.keys().hasAll([
+          'matchId', 'ownerId', 'mode', 'timeControl', 'whiteId', 'whiteName', 'whiteElo',
+          'blackId', 'blackName', 'blackElo', 'winner', 'reason', 'pgn', 'movesSan',
+          'evals', 'accuracyWhite', 'accuracyBlack', 'eloDeltaWhite', 'eloDeltaBlack',
+          'participantIds', 'isPublic', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'matchId', 'ownerId', 'mode', 'timeControl', 'whiteId', 'whiteName', 'whiteElo',
+          'blackId', 'blackName', 'blackElo', 'winner', 'reason', 'pgn', 'movesSan',
+          'evals', 'accuracyWhite', 'accuracyBlack', 'eloDeltaWhite', 'eloDeltaBlack',
+          'participantIds', 'isPublic', 'createdAt'
+        ])
+        && isValidId(data.matchId)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.mode in ['online', 'bot', 'friend']
+        && data.timeControl is string && data.timeControl.size() >= 1 && data.timeControl.size() <= 30
+        && data.whiteId is string && data.whiteId.size() >= 1 && data.whiteId.size() <= 128
+        && data.whiteName is string && data.whiteName.size() >= 1 && data.whiteName.size() <= 50
+        && data.whiteElo is int && data.whiteElo >= 100 && data.whiteElo <= 4000
+        && data.blackId is string && data.blackId.size() >= 1 && data.blackId.size() <= 128
+        && data.blackName is string && data.blackName.size() >= 1 && data.blackName.size() <= 50
+        && data.blackElo is int && data.blackElo >= 100 && data.blackElo <= 4000
+        && data.winner in ['white', 'black', 'draw']
+        && data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 60
+        && data.pgn is string && data.pgn.size() <= 16000
+        && data.movesSan is list && data.movesSan.size() <= 400
+        && (data.movesSan.size() == 0 || data.movesSan[0] is string)
+        && data.evals is list && data.evals.size() <= 400
+        && (data.evals.size() == 0 || data.evals[0] is number)
+        && data.accuracyWhite is number && data.accuracyWhite >= 0 && data.accuracyWhite <= 100
+        && data.accuracyBlack is number && data.accuracyBlack >= 0 && data.accuracyBlack <= 100
+        && data.eloDeltaWhite is int && data.eloDeltaWhite >= -100 && data.eloDeltaWhite <= 100
+        && data.eloDeltaBlack is int && data.eloDeltaBlack >= -100 && data.eloDeltaBlack <= 100
+        && data.participantIds is list && data.participantIds.size() >= 1 && data.participantIds.size() <= 2
+        && data.participantIds[0] is string
+        && data.isPublic is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidFriendship(data) {
+      return data.keys().hasAll([
+          'friendshipId', 'requesterId', 'recipientId', 'requesterName', 'recipientName',
+          'requesterElo', 'recipientElo', 'participantIds', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'friendshipId', 'requesterId', 'recipientId', 'requesterName', 'recipientName',
+          'requesterElo', 'recipientElo', 'participantIds', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.friendshipId)
+        && isValidId(data.requesterId)
+        && isValidId(data.recipientId)
+        && data.requesterName is string && data.requesterName.size() >= 1 && data.requesterName.size() <= 50
+        && data.recipientName is string && data.recipientName.size() >= 1 && data.recipientName.size() <= 50
+        && data.requesterElo is int && data.requesterElo >= 100 && data.requesterElo <= 4000
+        && data.recipientElo is int && data.recipientElo >= 100 && data.recipientElo <= 4000
+        && data.participantIds is list && data.participantIds.size() == 2
+        && data.participantIds[0] is string && data.participantIds[1] is string
+        && data.status in ['pending', 'accepted', 'declined']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDirectMessage(data) {
+      return data.keys().hasAll([
+          'messageId', 'senderId', 'senderName', 'recipientId', 'participantIds', 'text', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'messageId', 'senderId', 'senderName', 'recipientId', 'participantIds', 'text', 'createdAt'
+        ])
+        && isValidId(data.messageId)
+        && isValidId(data.senderId)
+        && isValidId(data.recipientId)
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 50
+        && data.participantIds is list && data.participantIds.size() == 2
+        && data.participantIds[0] is string && data.participantIds[1] is string
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 500
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPuzzleProgress(data) {
+      return data.keys().hasAll(['uid', 'solvedPuzzleIds', 'dailySolvedDates', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'solvedPuzzleIds', 'dailySolvedDates', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.solvedPuzzleIds is list && data.solvedPuzzleIds.size() <= 200
+        && (data.solvedPuzzleIds.size() == 0 || data.solvedPuzzleIds[0] is string)
+        && data.dailySolvedDates is list && data.dailySolvedDates.size() <= 100
+        && (data.dailySolvedDates.size() == 0 || data.dailySolvedDates[0] is string)
+        && data.updatedAt is timestamp;
+    }
+
+    // 1. Private PII users collection
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) && isOwner(userId)
+        && isValidUserPrivate(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isOwner(userId)
+        && isValidUserPrivate(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt'])
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // 2. Public chess player profiles (Leaderboard & Friend Search)
+    match /players/{playerId} {
+      allow get: if isValidId(playerId) && isVerified();
+      allow list: if isVerified() && resource.data.isPublic == true;
+      allow create: if isValidId(playerId) && isOwner(playerId)
+        && isValidPlayerProfile(incoming())
+        && incoming().uid == playerId
+        && incoming().elo == 1200
+        && incoming().peakElo == 1200
+        && incoming().puzzleRating == 1200
+        && incoming().wins == 0
+        && incoming().losses == 0
+        && incoming().draws == 0
+        && incoming().gamesPlayed == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(playerId) && isOwner(playerId)
+        && isValidPlayerProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().elo >= existing().elo - 64
+        && incoming().elo <= existing().elo + 64
+        && incoming().gamesPlayed >= existing().gamesPlayed
+        && incoming().gamesPlayed <= existing().gamesPlayed + 1
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'usernameLower', 'avatarUrl', 'bio', 'isPublic', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['elo', 'peakElo', 'wins', 'losses', 'draws', 'gamesPlayed', 'winStreak', 'achievements', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['puzzleRating', 'puzzleStreak', 'puzzlesSolved', 'achievements', 'updatedAt'])
+        );
+      allow delete: if false;
+    }
+
+    // 3. Chess match history (immutable once recorded)
+    match /matches/{matchId} {
+      allow get: if isValidId(matchId) && isVerified()
+        && (request.auth.uid in resource.data.participantIds || resource.data.isPublic == true);
+      allow list: if isVerified()
+        && (request.auth.uid in resource.data.participantIds || resource.data.isPublic == true);
+      allow create: if isValidId(matchId) && isVerified()
+        && isValidMatch(incoming())
+        && incoming().matchId == matchId
+        && request.auth.uid in incoming().participantIds
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // 4. Friendships & friend requests
+    match /friendships/{friendshipId} {
+      allow get: if isValidId(friendshipId) && isVerified()
+        && request.auth.uid in resource.data.participantIds;
+      allow list: if isVerified()
+        && request.auth.uid in resource.data.participantIds;
+      allow create: if isValidId(friendshipId) && isVerified()
+        && isValidFriendship(incoming())
+        && incoming().friendshipId == friendshipId
+        && incoming().requesterId == request.auth.uid
+        && incoming().requesterId != incoming().recipientId
+        && incoming().status == 'pending'
+        && incoming().requesterId in incoming().participantIds
+        && incoming().recipientId in incoming().participantIds
+        && exists(/databases/$(database)/documents/players/$(incoming().recipientId))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(friendshipId) && isVerified()
+        && isValidFriendship(incoming())
+        && existing().status == 'pending'
+        && existing().recipientId == request.auth.uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && incoming().status in ['accepted', 'declined']
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(friendshipId) && isVerified()
+        && request.auth.uid in existing().participantIds;
+    }
+
+    // 5. Direct messages between friends
+    match /directMessages/{messageId} {
+      allow get: if isValidId(messageId) && isVerified()
+        && request.auth.uid in resource.data.participantIds;
+      allow list: if isVerified()
+        && request.auth.uid in resource.data.participantIds;
+      allow create: if isValidId(messageId) && isVerified()
+        && isValidDirectMessage(incoming())
+        && incoming().messageId == messageId
+        && incoming().senderId == request.auth.uid
+        && incoming().senderId != incoming().recipientId
+        && incoming().senderId in incoming().participantIds
+        && incoming().recipientId in incoming().participantIds
+        && exists(/databases/$(database)/documents/players/$(incoming().recipientId))
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // 6. Per-player tactical puzzle progress
+    match /puzzleProgress/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) && isOwner(userId)
+        && isValidPuzzleProgress(incoming())
+        && incoming().uid == userId
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isOwner(userId)
+        && isValidPuzzleProgress(incoming())
+        && incoming().uid == existing().uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['solvedPuzzleIds', 'dailySolvedDates', 'updatedAt'])
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+  }
+}
